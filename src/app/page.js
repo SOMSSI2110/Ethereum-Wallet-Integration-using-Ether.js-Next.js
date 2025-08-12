@@ -1,103 +1,125 @@
+"use client";
+
+import React, {useState, useEffect} from 'react';
+import Web3Modal from "web3modal";
+import { ethers } from 'ethers';
 import Image from "next/image";
+import { JsonRpcProvider } from "ethers";
+import { formatEther } from "ethers";
+import creator from "../app/creator1.png";
+import wallet from "../app/wallet.png";
+import css from "../app/globals.css"
 
-export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.js
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+const Home = () => {
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const [currentAccount, setCurrentAccount]=useState('');
+  const [connect, setConnect]= useState(false);
+  const [balance, setBalance]= useState('');
+
+  const failMessage = "Please install MetaMask and connect your wallet";
+  const successMessage= "Your Account Successfully connected to MetaMask";
+  
+//Infura API 
+  const INFURA_ID= "5b6419d921c545faafd6e2fcf4cb6892";
+  const provider= new JsonRpcProvider ('https://mainnet.infura.io/v3/5b6419d921c545faafd6e2fcf4cb6892');
+
+  const checkIFWalletConnected= async()=>{
+    if(!window.ethereum) return;
+
+//check for accounts
+    const accounts=await window.ethereum.request({method:"eth_accounts"});
+    //console.log(accounts);
+
+//if more than 1 accounts, use first one
+    if(accounts.length){
+      setCurrentAccount(accounts[0]);
+    } else {
+      console.log("fail");
+    }
+
+    const address="0x56072C95FAA701256059aa122697B133aDEd9279";
+    const balance=await provider.getBalance(address);
+    //convert from hex to coins
+    const showBalance=`${formatEther(balance)} ETH\n`;
+    //console.log(showBalance); 
+    setBalance(showBalance);
+  };
+
+  const CWallet=async()=>{
+    if(!window.ethereum) return console.log(failMessage);
+
+//ethereum method
+    const accounts=await window.ethereum.request({method: "eth_requestAccounts"})
+
+    setCurrentAccount(accounts[0]);
+
+    window.location.reload();
+  };
+
+  useEffect(() =>{
+  checkIFWalletConnected();
+  },[]);
+
+//Logout or disconnect from wallet
+  useEffect(()=>{
+    async function accountChanged(){
+      window.ethereum.on("accountsChanged", async function(){
+        const accounts=await window.ethereum.request({
+          method: "eth_accounts",
+        });
+      
+        if(accounts.length){
+          setCurrentAccount(accounts[0])
+        } else{
+        window.location.reload();
+        }
+      });
+    }
+    accountChanged();
+  },[]);
+
+  return(
+    <div className='card-container'>
+      {!currentAccount?"": <span className="pro">PRO</span>}
+      <Image src={creator} alt='profile' width={80} height={80}/>
+      <h3>Check Ether</h3>
+
+      {!currentAccount ?(
+        <div>
+          <div className='message'>
+            <p>{failMessage}</p>
+          </div>
+
+          <Image src={wallet} alt='ether' width={100} height={100}/>
+          <p>Welcome to ether account balance checker</p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      ): (
+        <div>
+          <h6>Verified <span className='tick'>&#10004;</span></h6>
+          <p>Ether account and balance checker <br/> find account details</p>
+          <div className='buttons'>
+            <button className='primary ghost' onClick={()=>{}}> Ether Account Details </button>
+          </div>
+        </div>
+      )} 
+
+      {!currentAccount && !connect ? (
+        <div className='buttons'>
+          <button className='primary' onClick={ CWallet}>Connect Wallet</button>
+          </div>
+      ):(
+        <div className='skills'>
+          <h6>Your Ether</h6>
+          <ul>
+            <li>Account</li>
+            <li>{currentAccount}</li>
+            <li>Balance</li>
+            <li>{balance}</li>
+          </ul>
+        </div>
+      )}
     </div>
   );
-}
+};
+
+export default Home;
